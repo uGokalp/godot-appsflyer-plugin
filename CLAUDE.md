@@ -1,6 +1,6 @@
 # godot-appsflyer-plugin
 
-AppsFlyer iOS SDK 7 for Godot 4.7: a static `.gdip` bridge, an `AppsFlyer` autoload facade, and an iOS export plugin. Android is phase 2 (`platforms/android/README.md`). Purchases are deliberately out of scope (revenue goes through RevenueCat's server-side integration; the game sets `$appsflyerId` from `get_appsflyer_id()`).
+AppsFlyer iOS SDK 7 for Godot 4.7: a static `.gdip` bridge, an `AppsFlyer` autoload facade, and an iOS export plugin. Android is phase 2 (`platforms/android/README.md`). Purchases are deliberately out of scope (revenue goes through RevenueCat's server-side integration; the game passes `revenuecat_attributes()` to RevenueCat, the one place that decides those attributes).
 
 Read before changing behavior:
 - `README.md` — public API, settings, build, device test plan.

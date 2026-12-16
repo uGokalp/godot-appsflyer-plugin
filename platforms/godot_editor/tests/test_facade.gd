@@ -123,6 +123,23 @@ func test_every_call_reaches_the_native_plugin_with_its_arguments() -> void:
 	native.free()
 
 
+func test_revenuecat_attributes_carry_what_meta_needs_to_credit_a_purchase() -> void:
+	var idfv := "6F9619FF-8B86-D011-B42D-00C04FC964FF"
+
+	check_eq(Facade.revenuecat_attributes_for("1700000000000-1234567", idfv), {"$appsflyerId": "1700000000000-1234567", "$ip": "true", "$idfv": idfv}, "AppsFlyer id, IP and IDFV")
+	check_eq(Facade.revenuecat_attributes_for("1700000000000-1234567", ""), {"$appsflyerId": "1700000000000-1234567", "$ip": "true"}, "no IDFV yet")
+	check_eq(Facade.revenuecat_attributes_for("", idfv), {}, "no AppsFlyer id before init()")
+
+
+func test_revenuecat_attributes_read_the_native_appsflyer_id() -> void:
+	var native := FakeNativePlugin.new()
+	var facade := _make_facade(native)
+
+	check_eq(facade.revenuecat_attributes(), {"$appsflyerId": "af-id", "$ip": "true"}, "attributes off iOS, where there is no IDFV")
+	facade.free()
+	native.free()
+
+
 func test_freed_facade_disconnects_from_the_native_plugin() -> void:
 	var native := FakeNativePlugin.new()
 	var facade := _make_facade(native)
@@ -176,4 +193,5 @@ func test_without_native_plugin_every_call_is_a_harmless_default() -> void:
 	check(not facade.is_stopped(), "stopped without a plugin")
 	check_eq(facade.get_appsflyer_id(), "", "appsflyer id")
 	check_eq(facade.get_att_status(), -1, "att status")
+	check_eq(facade.revenuecat_attributes(), {}, "revenuecat attributes")
 	facade.free()

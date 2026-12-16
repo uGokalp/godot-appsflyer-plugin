@@ -8,7 +8,7 @@ AppsFlyer iOS SDK 7 for Godot 4.7. The plugin covers attribution, conversion dat
 
 The editor, desktop exports and Android all no-op. Android support is phase 2 (see `platforms/android/README.md`).
 
-Purchases are out of scope. Revenue goes through RevenueCat's server-side AppsFlyer integration. After `start()`, copy `AppsFlyer.get_appsflyer_id()` onto the RevenueCat customer as `$appsflyerId`. Do not also log `af_purchase`, because that double-counts revenue.
+Purchases are out of scope. Revenue goes through RevenueCat's server-side AppsFlyer integration (see [RevenueCat](#revenuecat)). Do not also log `af_purchase`, because that double-counts revenue.
 
 ## Status
 
@@ -108,6 +108,8 @@ func _ready() -> void:
 | `log_event(name, params := {})` | Params keep their types; packed arrays become arrays. NaN and infinity become `null`. Use a float for `af_revenue`. |
 | `log_ad_revenue(monetization_network, mediation_network, currency, revenue, params := {})` | One impression from your ad mediation callback, for example `log_ad_revenue("applovin", AppsFlyer.MediationNetwork.APPLOVIN_MAX, "USD", 0.0021, {"ad_type": "rewarded"})`. Optional `params` keys: `country`, `ad_unit`, `ad_type`, `placement`. IAP revenue still goes through RevenueCat. |
 | `get_appsflyer_id() -> String` | Returns `""` until `init()`. |
+| `revenuecat_attributes() -> Dictionary` | The RevenueCat subscriber attributes for this install (see [RevenueCat](#revenuecat)). Empty until `init()`, and off iOS. |
+| `revenuecat_attributes_for(appsflyer_id, idfv) -> Dictionary` | Static, pure: the same attributes from given ids. |
 
 | Signal | Arguments |
 | --- | --- |
@@ -118,6 +120,26 @@ func _ready() -> void:
 | `event_logged` | `event_name: String`, `success: bool`, `error_code: int` |
 
 If a consent SDK shows ATT, do not call `request_tracking_authorization()`. Call `start()` once your consent flow finishes, and read the result with `get_att_status()`.
+
+## RevenueCat
+
+In-app purchases reach AppsFlyer, and from there Meta, from RevenueCat's server: RevenueCat's AppsFlyer integration sends each purchase under the subscriber attributes the game set. After `init()`, pass them to RevenueCat's `Purchases.setAttributes` (`set_attributes` in the Godot RevenueCat plugins):
+
+```gdscript
+AppsFlyer.init()
+AppsFlyer.start()
+var attributes := AppsFlyer.revenuecat_attributes()
+if not attributes.is_empty():
+	revenuecat.set_attributes(attributes)
+```
+
+| Attribute | Value | Why |
+| --- | --- | --- |
+| `$appsflyerId` | `get_appsflyer_id()` | Matches the purchase to the AppsFlyer install. |
+| `$idfv` | `OS.get_unique_id()`, which on iOS is `identifierForVendor` | Meta credits a server-side purchase from a player who did not allow tracking only when the event carries both the IDFV and the IP. Left out while iOS has none to give. |
+| `$ip` | `"true"` | Makes RevenueCat's backend record the request's IP, as the native SDK's `collectDeviceIdentifiers()` does. |
+
+Without an AppsFlyer id (before `init()`, or off iOS) the result is empty: nothing could be matched. Set them on every launch. These attributes are the contract every game shares, so change them here, not in a game.
 
 ## How links reach the SDK
 
@@ -133,7 +155,7 @@ The start gate lives in `platforms/ios/src/session_gate.h`, a plain C++ struct w
 godot --headless --path platforms/godot_editor -s res://tests/run.gd
 ```
 
-The headless suite runs the facade against a fake native object that implements every bound method. It covers the settings fallback and validation, forwarding of every call and its arguments, OneLink host normalization and filtering, signal relays and their cleanup, the no-plugin defaults, and that the editor plugin compiles. It also runs the entitlements hook against a temporary exported project. It also checks that the plist and entitlements output parses as XML, lands in the root `<dict>`, and does not duplicate keys the preset already sets.
+The headless suite runs the facade against a fake native object that implements every bound method. It covers the settings fallback and validation, forwarding of every call and its arguments, OneLink host normalization and filtering, signal relays and their cleanup, the RevenueCat attributes, the no-plugin defaults, and that the editor plugin compiles. It also runs the entitlements hook against a temporary exported project. It also checks that the plist and entitlements output parses as XML, lands in the root `<dict>`, and does not duplicate keys the preset already sets.
 
 ```sh
 platforms/ios/scripts/test.sh

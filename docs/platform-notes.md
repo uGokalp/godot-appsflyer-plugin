@@ -16,6 +16,7 @@ Facts this plugin depends on, each verified against the named source. Add to thi
 - **Release export** sets `CODE_SIGN_IDENTITY = "Apple Distribution"`; device test archives need an `Apple Development` override.
 - **Official simulator template is x86_64-only** (4.7.2); simulator builds need `ARCHS=x86_64`.
 - **CI.** `actions/upload-artifact@v4` drops dot-files unless `include-hidden-files: true`; v0.1.0's zip lost `.gdignore` that way. `gh release create` without `--target` tags the default branch.
+- **`OS.get_unique_id()` on iOS is the IDFV:** `OS_AppleEmbedded::get_unique_id` returns `[UIDevice currentDevice].identifierForVendor.UUIDString`, and an empty string while iOS returns nil (`drivers/apple_embedded/os_apple_embedded.mm`). Off iOS it is some other id (a machine id, `ANDROID_ID`), so `revenuecat_attributes()` reads it only on iOS.
 - **GDScript gotchas.** A temporary `FileAccess.open(...).store_string(...)` stays open (unflushed) until the function returns; close it explicitly before reading the file back. A `const` Dictionary containing `PackedStringArray()` is a parse error (silently disables an EditorPlugin). `OS.add_logger()` + `Logger._log_error` (error type `ERROR_TYPE_SCRIPT`) is how the test runner catches script errors. On iOS, `print` goes to os_log, not stdout.
 
 ## AppsFlyer SDK 7.0.2 (headers + binary)

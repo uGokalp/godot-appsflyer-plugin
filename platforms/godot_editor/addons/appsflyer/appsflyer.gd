@@ -168,9 +168,29 @@ func log_ad_revenue(monetization_network: String, mediation_network: MediationNe
 		_plugin.log_ad_revenue(monetization_network, mediation_network, currency, revenue, params)
 
 
-## Empty until init() has run. RevenueCat expects this value as `$appsflyerId`.
+## Empty until init() has run. `revenuecat_attributes()` hands it to RevenueCat.
 func get_appsflyer_id() -> String:
 	return _plugin.get_appsflyer_id() if _plugin else ""
+
+
+## The RevenueCat subscriber attributes that let RevenueCat's server-side AppsFlyer integration
+## report this install's purchases, so that Meta can credit them; pass them to RevenueCat's
+## `setAttributes` after init(). Empty until init() has run, and everywhere but iOS.
+func revenuecat_attributes() -> Dictionary:
+	return revenuecat_attributes_for(get_appsflyer_id(), OS.get_unique_id() if OS.has_feature("ios") else "")
+
+
+## `$appsflyerId` matches the purchase to the install. Meta credits a server-side purchase from a
+## player who did not allow tracking only when it carries the IP and the IDFV: `$ip` "true" makes
+## RevenueCat's backend record the request's IP, as its `collectDeviceIdentifiers()` does.
+## Without an AppsFlyer id nothing can be matched, so the result is empty; an empty IDFV is left out.
+static func revenuecat_attributes_for(appsflyer_id: String, idfv: String) -> Dictionary:
+	if appsflyer_id.is_empty():
+		return {}
+	var attributes := {"$appsflyerId": appsflyer_id, "$ip": "true"}
+	if not idfv.is_empty():
+		attributes["$idfv"] = idfv
+	return attributes
 
 
 ## Reads the ATT status without prompting; -1 where ATT does not exist.
