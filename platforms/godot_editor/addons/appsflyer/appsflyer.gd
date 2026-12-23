@@ -1,5 +1,5 @@
-## AppsFlyer facade, registered as the `AppsFlyer` autoload. Only iOS has a native
-## implementation; every other platform (and the editor) gets harmless defaults.
+## AppsFlyer facade, registered as the `AppsFlyer` autoload. iOS and Android have
+## a native implementation; every other platform (and the editor) gets harmless defaults.
 extends Node
 
 signal conversion_data_received(data: Dictionary)
@@ -42,7 +42,7 @@ func _init() -> void:
 	if Engine.has_singleton(SINGLETON_NAME):
 		bind_plugin(Engine.get_singleton(SINGLETON_NAME))
 	elif OS.has_feature("editor"):
-		print("AppsFlyer: standby, only functional in iOS exports.")
+		print("AppsFlyer: standby, only functional in iOS and Android exports.")
 
 
 func _notification(what: int) -> void:
@@ -68,8 +68,8 @@ func init(dev_key := "", apple_app_id := "") -> void:
 		apple_app_id = _setting("apple_app_id")
 	dev_key = dev_key.strip_edges()
 	apple_app_id = apple_app_id.strip_edges().trim_prefix("id")
-	if dev_key.is_empty() or not is_app_store_id(apple_app_id):
-		push_error("AppsFlyer: set appsflyer/config/dev_key and a numeric appsflyer/config/apple_app_id.")
+	if dev_key.is_empty() or not (OS.has_feature("android") or is_app_store_id(apple_app_id)):
+		push_error("AppsFlyer: set appsflyer/config/dev_key and, for iOS, a numeric appsflyer/config/apple_app_id.")
 		return
 	_plugin.init(dev_key, apple_app_id, onelink_custom_domains(ProjectSettings.get_setting(SETTINGS_PREFIX + "onelink_domains", PackedStringArray())))
 
@@ -118,8 +118,17 @@ func disable_skan(disabled: bool) -> void:
 ## GDPR/DMA consent. Call it before start() on every launch: the SDK does not persist it.
 ## Users outside GDPR scope: `set_consent(false)`. Pass `null` for an answer you do not have.
 func set_consent(subject_to_gdpr: bool, data_usage: Variant = null, ads_personalization: Variant = null, ad_storage: Variant = null) -> void:
-	if _plugin:
+	if not _plugin:
+		return
+	if OS.has_feature("android"):
+		_plugin.set_consent(subject_to_gdpr, _answer(data_usage), _answer(ads_personalization), _answer(ad_storage))
+	else:
 		_plugin.set_consent(subject_to_gdpr, data_usage, ads_personalization, ad_storage)
+
+
+## Android's bridge takes 1, 0 or -1 for unknown, because it cannot receive null for a bool.
+static func _answer(value: Variant) -> int:
+	return -1 if value == null else int(bool(value))
 
 
 ## Lets the SDK read consent written by a TCF v2 CMP instead of `set_consent()`.
@@ -175,7 +184,7 @@ func get_appsflyer_id() -> String:
 
 ## The RevenueCat subscriber attributes that let RevenueCat's server-side AppsFlyer integration
 ## report this install's purchases, so that Meta can credit them; pass them to RevenueCat's
-## `setAttributes` after init(). Empty until init() has run, and everywhere but iOS.
+## `setAttributes` after init(). Empty until init() has run.
 func revenuecat_attributes() -> Dictionary:
 	return revenuecat_attributes_for(get_appsflyer_id(), OS.get_unique_id() if OS.has_feature("ios") else "")
 
@@ -202,7 +211,7 @@ func _report_missing_plugin() -> void:
 	if OS.has_feature("ios"):
 		push_error("AppsFlyer: native plugin missing. Enable AppsFlyerGodotPlugin under Export > iOS > Plugins.")
 	elif OS.has_feature("android"):
-		push_warning("AppsFlyer: Android is not implemented yet; calls are no-ops.")
+		push_error("AppsFlyer: native plugin missing. Enable the AppsFlyer editor plugin and the preset's Gradle build.")
 
 
 func _setting(key: String) -> String:

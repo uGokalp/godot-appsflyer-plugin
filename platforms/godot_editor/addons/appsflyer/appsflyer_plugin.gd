@@ -12,6 +12,7 @@ var _settings := {
 }
 
 var _ios_export_plugin: EditorExportPlugin
+var _android_export_plugin: EditorExportPlugin
 
 
 func _enable_plugin() -> void:
@@ -33,7 +34,10 @@ func _enter_tree() -> void:
 		ProjectSettings.set_as_basic(key, true)
 	_ios_export_plugin = preload("res://addons/appsflyer/ios_export_plugin.gd").new()
 	add_export_plugin(_ios_export_plugin)
+	_android_export_plugin = preload("res://addons/appsflyer/android_export_plugin.gd").new()
+	add_export_plugin(_android_export_plugin)
 
 
 func _exit_tree() -> void:
 	remove_export_plugin(_ios_export_plugin)
+	remove_export_plugin(_android_export_plugin)

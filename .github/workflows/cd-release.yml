@@ -53,6 +53,28 @@ jobs:
           godot --headless --path platforms/godot_editor --import
           godot --headless --path platforms/godot_editor -s res://tests/run.gd
 
+  build-android:
+    name: Build Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build Android library
+        run: bash platforms/android/scripts/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-library
+          path: platforms/godot_editor/addons/appsflyer/android/
+          if-no-files-found: error
+          retention-days: 3
+
   build-ios:
     name: Build iOS Binaries
     runs-on: macos-26
@@ -93,7 +115,7 @@ jobs:
 
   release-finalize:
     name: Finalize and Publish Release
-    needs: [test, build-ios]
+    needs: [test, build-android, build-ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -123,11 +145,18 @@ jobs:
           name: ios-binaries
           path: release-staging/ios/plugins/appsflyer
 
+      - name: Download the Android library
+        uses: actions/download-artifact@v4
+        with:
+          name: android-library
+          path: release-staging/addons/appsflyer/android
+
       - name: Create release zip
         run: |
           set -euo pipefail
           find release-staging -name '.DS_Store' -delete
           test -f release-staging/addons/appsflyer/plugin.cfg
+          test -f release-staging/addons/appsflyer/android/AppsFlyerGodotPlugin.aar
           test -f release-staging/ios/plugins/appsflyer/AppsFlyerGodotPlugin.gdip
           test -f release-staging/ios/plugins/appsflyer/.gdignore
           test -d release-staging/ios/plugins/appsflyer/AppsFlyerGodotPlugin.release.xcframework

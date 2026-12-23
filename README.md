@@ -1,12 +1,12 @@
 # Godot AppsFlyer plugin
 
-AppsFlyer iOS SDK 7 for Godot 4.7. The plugin covers attribution, conversion data, unified deep linking, ATT, GDPR/DMA consent, opt-out, in-app events and ad revenue. It has three parts:
+AppsFlyer SDK 7 for Godot 4.7, on iOS and Android. The plugin covers attribution, conversion data, unified deep linking, ATT, GDPR/DMA consent, opt-out, in-app events and ad revenue. It has three parts:
 
 - a static `.gdip` bridge (`platforms/ios`)
 - an `AppsFlyer` autoload, which is the only API game code uses
 - an iOS export plugin that writes the plist keys and the Universal Links entitlement
 
-The editor, desktop exports and Android all no-op. Android support is phase 2 (see `platforms/android/README.md`).
+The editor and desktop exports no-op. Android has the same methods and signals through an AAR; what differs is in `platforms/android/README.md`.
 
 Purchases are out of scope. Revenue goes through RevenueCat's server-side AppsFlyer integration (see [RevenueCat](#revenuecat)). Do not also log `af_purchase`, because that double-counts revenue.
 
@@ -26,7 +26,7 @@ v1 for iOS works end to end on a real device (iPhone 15 Pro, iOS 26.6.2, AppsFly
 | 0.2.0, guided run (`device_test.sh guided`, 2026-10-27): deny gives one start after the answer; a 10 s timeout starts the session and the later Allow is still reported with no second start; ATT requested after start survives a background/foreground cycle with no new start until the answer; cold OneLink `found` once with one start; deferred OneLink `found` with `is_deferred: true` and Non-organic conversion data | ✅ |
 | 0.2.0, automated run (`device_test.sh`, 2026-10-27): one start after the ATT answer and one per foreground; `consent_data.manual` with all four fields in the launch request; ad revenue posted with network, mediation, revenue, currency and extra params; `set_stopped(true)` sends no launch or event; SKAN and AdAttributionKit postback keys and the privacy bundle `Info.plist` are in the build | ✅ |
 
-Not yet verified on a device: branded (non-`onelink.me`) domains, the suppressed-prompt retry, the ad revenue dashboard report, and whether Apple actually delivers postback copies (items 7, 9 and 12 in the device test plan). Android is not implemented.
+Not yet verified on a device: branded (non-`onelink.me`) domains, the suppressed-prompt retry, the ad revenue dashboard report, and whether Apple actually delivers postback copies (items 7, 9 and 12 in the device test plan).
 
 Size: the bridge xcframework is about 0.5 MB for device and simulator together; only the device slice is linked, and the linker strips unused code. The AppsFlyer SDK is the larger addition. Nothing is added to the `.pck`.
 
@@ -60,7 +60,7 @@ The `.gdip` links `AppsFlyerLib` onto the app target, copies the privacy bundle 
 
 ## Release
 
-Push a tag `vX.Y.Z` that matches `version` in `platforms/godot_editor/addons/appsflyer/plugin.cfg`. The release workflow reruns the tests, rebuilds the iOS binaries, and publishes `godot-appsflyer-plugin-vX.Y.Z.zip`. The zip contains `addons/appsflyer` and `ios/plugins/appsflyer`. Extract it into the root of a Godot project.
+Push a tag `vX.Y.Z` that matches `version` in `platforms/godot_editor/addons/appsflyer/plugin.cfg`. The release workflow reruns the tests, rebuilds the iOS binaries, and publishes `godot-appsflyer-plugin-vX.Y.Z.zip`. The zip contains `addons/appsflyer` (with the Android library) and `ios/plugins/appsflyer`. Extract it into the root of a Godot project.
 
 Pushes to `main` and pull requests run the same tests and iOS build.
 
@@ -108,7 +108,7 @@ func _ready() -> void:
 | `log_event(name, params := {})` | Params keep their types; packed arrays become arrays. NaN and infinity become `null`. Use a float for `af_revenue`. |
 | `log_ad_revenue(monetization_network, mediation_network, currency, revenue, params := {})` | One impression from your ad mediation callback, for example `log_ad_revenue("applovin", AppsFlyer.MediationNetwork.APPLOVIN_MAX, "USD", 0.0021, {"ad_type": "rewarded"})`. Optional `params` keys: `country`, `ad_unit`, `ad_type`, `placement`. IAP revenue still goes through RevenueCat. |
 | `get_appsflyer_id() -> String` | Returns `""` until `init()`. |
-| `revenuecat_attributes() -> Dictionary` | The RevenueCat subscriber attributes for this install (see [RevenueCat](#revenuecat)). Empty until `init()`, and off iOS. |
+| `revenuecat_attributes() -> Dictionary` | The RevenueCat subscriber attributes for this install (see [RevenueCat](#revenuecat)). Empty until `init()`. |
 | `revenuecat_attributes_for(appsflyer_id, idfv) -> Dictionary` | Static, pure: the same attributes from given ids. |
 
 | Signal | Arguments |
@@ -139,7 +139,7 @@ if not attributes.is_empty():
 | `$idfv` | `OS.get_unique_id()`, which on iOS is `identifierForVendor` | Meta credits a server-side purchase from a player who did not allow tracking only when the event carries both the IDFV and the IP. Left out while iOS has none to give. |
 | `$ip` | `"true"` | Makes RevenueCat's backend record the request's IP, as the native SDK's `collectDeviceIdentifiers()` does. |
 
-Without an AppsFlyer id (before `init()`, or off iOS) the result is empty: nothing could be matched. Set them on every launch. These attributes are the contract every game shares, so change them here, not in a game.
+Without an AppsFlyer id (before `init()`) the result is empty: nothing could be matched. Set them on every launch. These attributes are the contract every game shares, so change them here, not in a game.
 
 ## How links reach the SDK
 

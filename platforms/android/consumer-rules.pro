@@ -1,0 +1,1 @@
+-keep class com.orhapps.godot.appsflyer.AppsFlyerGodotPlugin { *; }

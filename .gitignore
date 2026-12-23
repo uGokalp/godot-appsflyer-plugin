@@ -7,3 +7,7 @@ platforms/godot_editor/export_presets.cfg
 platforms/ios/vendor/
 .agents/
 /docs
+platforms/android/.gradle/
+platforms/android/build/
+platforms/android/local.properties
+platforms/godot_editor/addons/appsflyer/android/

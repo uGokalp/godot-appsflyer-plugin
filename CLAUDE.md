@@ -1,6 +1,6 @@
 # godot-appsflyer-plugin
 
-AppsFlyer iOS SDK 7 for Godot 4.7: a static `.gdip` bridge, an `AppsFlyer` autoload facade, and an iOS export plugin. Android is phase 2 (`platforms/android/README.md`). Purchases are deliberately out of scope (revenue goes through RevenueCat's server-side integration; the game passes `revenuecat_attributes()` to RevenueCat, the one place that decides those attributes).
+AppsFlyer SDK 7 for Godot 4.7: a static `.gdip` bridge for iOS, an AAR for Android (`platforms/android/README.md`), an `AppsFlyer` autoload facade, and an export plugin for each. Purchases are deliberately out of scope (revenue goes through RevenueCat's server-side integration; the game passes `revenuecat_attributes()` to RevenueCat, the one place that decides those attributes).
 
 Read before changing behavior:
 - `README.md` — public API, settings, build, device test plan.
@@ -27,6 +27,7 @@ Generated / gitignored: `platforms/ios/{include,bin,vendor}/`, `platforms/godot_
 ```sh
 platforms/ios/scripts/build.sh          # bridge debug+release xcframeworks → godot_editor/ios/plugins/appsflyer
 platforms/ios/scripts/test.sh           # session gate host tests
+platforms/android/scripts/build.sh      # Android gate tests, then the AAR → addons/appsflyer/android (JDK 17, Android SDK 36)
 godot --headless --path platforms/godot_editor -s res://tests/run.gd   # GDScript suite
 rm -rf platforms/godot_editor/.godot    # after running Godot headless
 platforms/ios/scripts/device_test.sh    # build, sign, wait for the iPhone on USB, run the automated device checks

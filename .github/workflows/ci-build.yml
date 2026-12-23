@@ -2,7 +2,7 @@ name: "[CI] Build"
 
 # Smoke-test the plugin on every push and pull request. This mirrors the release
 # build but does not sign or publish anything. No secrets are required, so it
-# also runs on pull requests from forks. Android is phase 2 and has no job.
+# also runs on pull requests from forks.
 
 on:
   push:
@@ -49,6 +49,28 @@ jobs:
         run: |
           godot --headless --path platforms/godot_editor --import
           godot --headless --path platforms/godot_editor -s res://tests/run.gd
+
+  build-android:
+    name: Build Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build Android library
+        run: bash platforms/android/scripts/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-library
+          path: platforms/godot_editor/addons/appsflyer/android/
+          if-no-files-found: error
+          retention-days: 3
 
   build-ios:
     name: Build iOS
